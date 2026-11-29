@@ -10,8 +10,8 @@ function getCurrentTime() {
 
 function Chat() {
     const { id } = useParams();
-
     const navigate = useNavigate();
+
     const [isClearModalOpen, setIsClearModalOpen] = useState(false);
     const [senderName] = useState(() => localStorage.getItem('profile-name') || 'Я');
     const [chatName, setChatName] = useState('');
@@ -21,9 +21,7 @@ function Chat() {
         return saved.filter(msg => msg.chatId === id || !msg.chatId);
     });
 
-
     const messagesEndRef = useRef(null);
-
 
     useEffect(() => {
         const chats = JSON.parse(localStorage.getItem('chat-list')) || [];
@@ -50,27 +48,25 @@ function Chat() {
         scrollToBottom();
     }, [messages, id]);
 
-
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
-    const confirmClearChat = () => {
 
+    const confirmClearChat = () => {
         const history = JSON.parse(localStorage.getItem('chat-history')) || [];
         const updatedHistory = history.filter(msg => msg.chatId !== id);
         localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
         setMessages([]);
 
-
         const chats = JSON.parse(localStorage.getItem('chat-list')) || [];
         const updatedChats = chats.filter(chat => chat.id !== id);
         localStorage.setItem('chat-list', JSON.stringify(updatedChats));
 
-
         setIsClearModalOpen(false);
         navigate('/chats');
     };
+
 
     const handleDeleteMessage = (messageId) => {
         const updatedMessages = messages.filter(msg => msg.id !== messageId);
@@ -81,55 +77,39 @@ function Chat() {
         localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        const text = inputText.trim();
-        if (text === '') return;
 
-        const time = getCurrentTime();
-        let newMessages = [];
 
-        if (text.length > 600) {
-            const words = text.split(' ');
-            let currentChunk = '';
+    const splitMessage = (text) => {
+        if (text.length <= 600) return [text];
 
-            words.forEach(word => {
-                if ((currentChunk + word).length > 600) {
-                    newMessages.push({
-                        id: crypto.randomUUID(),
-                        chatId: id,
-                        text: currentChunk.trim(),
-                        sender: senderName,
-                        time: time
-                    });
-                    currentChunk = word + ' ';
-                } else {
-                    currentChunk += word + ' ';
-                }
-            });
+        const words = text.split(' ');
+        let currentChunk = '';
+        const chunks = [];
 
-            if (currentChunk.trim()) {
-                newMessages.push({
-                    id: crypto.randomUUID(),
-                    chatId: id,
-                    text: currentChunk.trim(),
-                    sender: senderName,
-                    time: time
-                });
+        words.forEach(word => {
+            if ((currentChunk + word).length > 600) {
+                chunks.push(currentChunk.trim());
+                currentChunk = word + ' ';
+            } else {
+                currentChunk += word + ' ';
             }
-        } else {
-            newMessages.push({
-                id: crypto.randomUUID(),
-                chatId: id,
-                text: text,
-                sender: senderName,
-                time: time
-            });
-        }
+        });
+        if (currentChunk.trim()) chunks.push(currentChunk.trim());
 
+        return chunks;
+    };
+
+
+    const saveMessages = (newMessages) => {
+        const saved = JSON.parse(localStorage.getItem('chat-history')) || [];
+        const otherMessages = saved.filter(msg => msg.chatId && msg.chatId !== id);
+        const currentMessages = [...messages, ...newMessages].map(msg => ({ ...msg, chatId: id }));
+        localStorage.setItem('chat-history', JSON.stringify([...otherMessages, ...currentMessages]));
         setMessages([...messages, ...newMessages]);
-        setInputText('');
+    };
 
+
+    const updateChatList = (newMessages) => {
         const savedChats = JSON.parse(localStorage.getItem('chat-list')) || [];
         const lastMsg = newMessages[newMessages.length - 1];
         const updatedChats = savedChats.map(chat => {
@@ -139,6 +119,28 @@ function Chat() {
             return chat;
         });
         localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+    };
+
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        const text = inputText.trim();
+        if (text === '') return;
+
+        const time = getCurrentTime();
+        const chunks = splitMessage(text);
+
+        const newMessages = chunks.map(chunk => ({
+            id: crypto.randomUUID(),
+            chatId: id,
+            text: chunk,
+            sender: senderName,
+            time: time
+        }));
+
+        saveMessages(newMessages);
+        updateChatList(newMessages);
+        setInputText('');
     };
 
     return (
@@ -166,6 +168,7 @@ function Chat() {
                     onSubmit={handleSubmit}
                 />
             </div>
+
             {isClearModalOpen && (
                 <div className="modal-overlay">
                     <div className="modal-content">
