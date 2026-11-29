@@ -69,12 +69,33 @@ function Chat() {
 
 
     const handleDeleteMessage = (messageId) => {
+
         const updatedMessages = messages.filter(msg => msg.id !== messageId);
         setMessages(updatedMessages);
+
 
         const saved = JSON.parse(localStorage.getItem('chat-history')) || [];
         const updatedHistory = saved.filter(msg => msg.id !== messageId);
         localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
+
+
+        const chats = JSON.parse(localStorage.getItem('chat-list')) || [];
+
+
+        if (updatedMessages.length === 0) {
+            const updatedChats = chats.filter(chat => chat.id !== id);
+            localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+        } else {
+
+            const lastMsg = updatedMessages[updatedMessages.length - 1];
+            const updatedChats = chats.map(chat => {
+                if (chat.id === id) {
+                    return { ...chat, lastMessage: lastMsg.text, time: lastMsg.time };
+                }
+                return chat;
+            });
+            localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+        }
     };
 
 

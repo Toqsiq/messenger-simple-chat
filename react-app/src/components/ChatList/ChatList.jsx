@@ -1,39 +1,24 @@
-import Header from '../Header/Header';
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import ChatItem from '../ChatItem/ChatItem';
+import Header from '../Header/Header';
 import './ChatList.css';
-import { Link } from 'react-router-dom';
 
 function ChatList() {
     usePageMeta('Чаты', '💬');
-    const handleDeleteChat = (chatId) => {
-        if (window.confirm('Удалить этот чат полностью?')) {
-
-            const updatedChats = chats.filter(c => c.id !== chatId);
-            setChats(updatedChats);
-            localStorage.setItem('chat-list', JSON.stringify(updatedChats));
-
-
-            const history = JSON.parse(localStorage.getItem('chat-history')) || [];
-            const updatedHistory = history.filter(msg => msg.chatId !== chatId);
-            localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
-        }
-    };
 
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-
     const [chats, setChats] = useState(() => {
         const saved = localStorage.getItem('chat-list');
         return saved ? JSON.parse(saved) : [];
     });
-
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newChatName, setNewChatName] = useState('');
-
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+
 
     useEffect(() => {
         localStorage.setItem('chat-list', JSON.stringify(chats));
@@ -45,6 +30,8 @@ function ChatList() {
             setChats(JSON.parse(saved));
         }
     }, []);
+
+
     const handleCreateChat = () => {
         if (!newChatName.trim()) return;
 
@@ -53,7 +40,7 @@ function ChatList() {
             name: newChatName,
             lastMessage: 'Чат создан. Напишите первое сообщение!',
             time: 'Сейчас',
-            isRead: false
+            isRead: true
         };
 
         setChats([newChat, ...chats]);
@@ -61,9 +48,20 @@ function ChatList() {
         setNewChatName('');
     };
 
+    const handleDeleteChat = (chatId) => {
+        if (window.confirm('Удалить этот чат полностью?')) {
+            const updatedChats = chats.filter(c => c.id !== chatId);
+            setChats(updatedChats);
+            localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+
+            const history = JSON.parse(localStorage.getItem('chat-history')) || [];
+            const updatedHistory = history.filter(msg => msg.chatId !== chatId);
+            localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
+        }
+    };
+
     const filteredChats = chats.filter(chat => {
         const query = searchQuery.toLowerCase();
-
         return chat.name.toLowerCase().includes(query) ||
             chat.lastMessage.toLowerCase().includes(query);
     });
@@ -80,7 +78,7 @@ function ChatList() {
             />
 
             <div className="chat-list-items">
-                {chats.length === 0 ? (
+                {filteredChats.length === 0 ? (
                     <div className="empty-chats">
                         <p>У вас пока нет чатов.</p>
                         <p>Нажмите <strong>+</strong>, чтобы начать общение!</p>
@@ -102,7 +100,6 @@ function ChatList() {
 
             <button className="floating-btn" onClick={() => setIsModalOpen(true)} title="Создать чат">+</button>
 
-            { }
             {isModalOpen && (
                 <div className="modal-overlay">
                     <div className="modal-content">
@@ -121,7 +118,7 @@ function ChatList() {
                     </div>
                 </div>
             )}
-            { }
+
             {isMenuOpen && (
                 <div className="sidebar-overlay" onClick={() => setIsMenuOpen(false)}>
                     <div className="sidebar" onClick={(e) => e.stopPropagation()}>
