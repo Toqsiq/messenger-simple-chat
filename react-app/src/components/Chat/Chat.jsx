@@ -173,7 +173,7 @@ function Chat() {
             </div>
 
             <div className="chat-wrapper">
-                <div style={{ padding: '15px', borderBottom: '1px solid var(--text-light-gray)', fontWeight: 'bold', fontSize: '18px', color: 'var(--text-main)' }}>
+                <div className="chat-header-title">
                     {chatName || 'Чат'}
                 </div>
 

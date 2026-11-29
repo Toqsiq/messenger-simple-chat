@@ -337,3 +337,11 @@ body {
   color: #ff4d4f;
 
 }
+
+.chat-header-title {
+  padding: 15px;
+  border-bottom: 1px solid var(--text-light-gray);
+  font-weight: bold;
+  font-size: 18px;
+  color: var(--text-main);
+}
