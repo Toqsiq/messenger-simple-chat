@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import MessageList from '../Message/MessageList';
 import MessageForm from '../Message/MessageForm';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -11,7 +11,8 @@ function getCurrentTime() {
 function Chat() {
     const { id } = useParams();
 
-
+    const navigate = useNavigate();
+    const [isClearModalOpen, setIsClearModalOpen] = useState(false);
     const [senderName] = useState(() => localStorage.getItem('profile-name') || 'Я');
     const [chatName, setChatName] = useState('');
     const [inputText, setInputText] = useState('');
@@ -54,13 +55,21 @@ function Chat() {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
-    const clearChat = () => {
-        if (window.confirm('Очистить все сообщения в этом чате?')) {
-            const history = JSON.parse(localStorage.getItem('chat-history')) || [];
-            const updatedHistory = history.filter(msg => msg.chatId !== id);
-            localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
-            setMessages([]);
-        }
+    const confirmClearChat = () => {
+
+        const history = JSON.parse(localStorage.getItem('chat-history')) || [];
+        const updatedHistory = history.filter(msg => msg.chatId !== id);
+        localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
+        setMessages([]);
+
+
+        const chats = JSON.parse(localStorage.getItem('chat-list')) || [];
+        const updatedChats = chats.filter(chat => chat.id !== id);
+        localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+
+
+        setIsClearModalOpen(false);
+        navigate('/chats');
     };
 
     const handleDeleteMessage = (messageId) => {
@@ -135,7 +144,7 @@ function Chat() {
     return (
         <div className="chat-container">
             <div className="clear-btn-container">
-                <button onClick={clearChat} className="clear-btn">
+                <button onClick={() => setIsClearModalOpen(true)} className="clear-btn">
                     Очистить чат
                 </button>
             </div>
@@ -157,6 +166,22 @@ function Chat() {
                     onSubmit={handleSubmit}
                 />
             </div>
+            {isClearModalOpen && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h3>Очистить чат?</h3>
+                        <p>Все сообщения будут удалены безвозвратно.</p>
+                        <div className="modal-actions">
+                            <button onClick={() => setIsClearModalOpen(false)} className="btn-cancel">
+                                Отмена
+                            </button>
+                            <button onClick={confirmClearChat} className="btn-create" style={{ backgroundColor: '#ff4d4f' }}>
+                                Очистить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
