@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MessageList from '../Message/MessageList';
 import MessageForm from '../Message/MessageForm';
-import { usePageMeta } from '../../hooks/usePageMeta';
+
 
 function getCurrentTime() {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -37,7 +37,7 @@ function Chat() {
         }
     }, [id]);
 
-    usePageMeta(chatName || 'Чат', '💬');
+
 
     useEffect(() => {
         const saved = JSON.parse(localStorage.getItem('chat-history')) || [];
@@ -165,49 +165,53 @@ function Chat() {
     };
 
     return (
-        <div className="chat-container">
-            <div className="clear-btn-container">
-                <button onClick={() => setIsClearModalOpen(true)} className="clear-btn">
-                    Очистить чат
-                </button>
-            </div>
+        <>
+            <title>{chatName || 'Чат'} | Мессенджер</title>
+            <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>" />
 
-            <div className="chat-wrapper">
-                <div className="chat-header-title">
-                    {chatName || 'Чат'}
+            <div className="chat-container">
+                <div className="clear-btn-container">
+                    <button onClick={() => setIsClearModalOpen(true)} className="clear-btn">
+                        Очистить чат
+                    </button>
                 </div>
 
-                <MessageList
-                    messages={messages}
-                    messagesEndRef={messagesEndRef}
-                    onDeleteMessage={handleDeleteMessage}
-                />
+                <div className="chat-wrapper">
+                    <div className="chat-header-title">
+                        {chatName || 'Чат'}
+                    </div>
 
-                <MessageForm
-                    inputText={inputText}
-                    setInputText={setInputText}
-                    onSubmit={handleSubmit}
-                />
-            </div>
+                    <MessageList
+                        messages={messages}
+                        messagesEndRef={messagesEndRef}
+                        onDeleteMessage={handleDeleteMessage}
+                    />
 
-            {isClearModalOpen && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h3>Очистить чат?</h3>
-                        <p>Все сообщения будут удалены безвозвратно.</p>
-                        <div className="modal-actions">
-                            <button onClick={() => setIsClearModalOpen(false)} className="btn-cancel">
-                                Отмена
-                            </button>
-                            <button onClick={confirmClearChat} className="btn-create" style={{ backgroundColor: '#ff4d4f' }}>
-                                Очистить
-                            </button>
+                    <MessageForm
+                        inputText={inputText}
+                        setInputText={setInputText}
+                        onSubmit={handleSubmit}
+                    />
+                </div>
+
+                {isClearModalOpen && (
+                    <div className="modal-overlay">
+                        <div className="modal-content">
+                            <h3>Очистить чат?</h3>
+                            <p>Все сообщения будут удалены безвозвратно.</p>
+                            <div className="modal-actions">
+                                <button onClick={() => setIsClearModalOpen(false)} className="btn-cancel">
+                                    Отмена
+                                </button>
+                                <button onClick={confirmClearChat} className="btn-create" style={{ backgroundColor: '#ff4d4f' }}>
+                                    Очистить
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+            </div>
+        </>
     );
 }
-
 export default Chat;

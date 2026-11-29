@@ -1,15 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { usePageMeta } from '../../hooks/usePageMeta';
 import ChatItem from '../ChatItem/ChatItem';
 import Header from '../Header/Header';
 import './ChatList.css';
 
 function ChatList() {
-    usePageMeta('Чаты', '💬');
-
-
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+
+
     const [chats, setChats] = useState(() => {
         const saved = localStorage.getItem('chat-list');
         return saved ? JSON.parse(saved) : [];
@@ -67,70 +66,74 @@ function ChatList() {
     });
 
     return (
-        <div className="chat-list-container">
-            <Header
-                title="Чаты"
-                onSearchClick={() => setIsSearchOpen(!isSearchOpen)}
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-                isSearchOpen={isSearchOpen}
-                onMenuClick={() => setIsMenuOpen(true)}
-            />
+        <>
+            <title>Чаты | Мессенджер</title>
+            <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>" />
 
-            <div className="chat-list-items">
-                {filteredChats.length === 0 ? (
-                    <div className="empty-chats">
-                        <p>У вас пока нет чатов.</p>
-                        <p>Нажмите <strong>+</strong>, чтобы начать общение!</p>
-                    </div>
-                ) : (
-                    filteredChats.map((chat) => (
-                        <ChatItem
-                            key={chat.id}
-                            id={chat.id}
-                            name={chat.name}
-                            lastMessage={chat.lastMessage}
-                            time={chat.time}
-                            isRead={chat.isRead}
-                            onDelete={handleDeleteChat}
-                        />
-                    ))
-                )}
-            </div>
+            <div className="chat-list-container">
+                <Header
+                    title="Чаты"
+                    onSearchClick={() => setIsSearchOpen(!isSearchOpen)}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    isSearchOpen={isSearchOpen}
+                    onMenuClick={() => setIsMenuOpen(true)}
+                />
 
-            <button className="floating-btn" onClick={() => setIsModalOpen(true)} title="Создать чат">+</button>
+                <div className="chat-list-items">
+                    {filteredChats.length === 0 ? (
+                        <div className="empty-chats">
+                            <p>У вас пока нет чатов.</p>
+                            <p>Нажмите <strong>+</strong>, чтобы начать общение!</p>
+                        </div>
+                    ) : (
+                        filteredChats.map((chat) => (
+                            <ChatItem
+                                key={chat.id}
+                                id={chat.id}
+                                name={chat.name}
+                                lastMessage={chat.lastMessage}
+                                time={chat.time}
+                                isRead={chat.isRead}
+                                onDelete={handleDeleteChat}
+                            />
+                        ))
+                    )}
+                </div>
 
-            {isModalOpen && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h2>Новый чат</h2>
-                        <input
-                            type="text"
-                            placeholder="Введите имя собеседника"
-                            value={newChatName}
-                            onChange={(e) => setNewChatName(e.target.value)}
-                            className="profile-input"
-                        />
-                        <div className="modal-actions">
-                            <button onClick={() => setIsModalOpen(false)} className="btn-cancel">Отмена</button>
-                            <button onClick={handleCreateChat} className="btn-create">Создать</button>
+                <button className="floating-btn" onClick={() => setIsModalOpen(true)} title="Создать чат">+</button>
+
+                {isModalOpen && (
+                    <div className="modal-overlay">
+                        <div className="modal-content">
+                            <h2>Новый чат</h2>
+                            <input
+                                type="text"
+                                placeholder="Введите имя собеседника"
+                                value={newChatName}
+                                onChange={(e) => setNewChatName(e.target.value)}
+                                className="profile-input"
+                            />
+                            <div className="modal-actions">
+                                <button onClick={() => setIsModalOpen(false)} className="btn-cancel">Отмена</button>
+                                <button onClick={handleCreateChat} className="btn-create">Создать</button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {isMenuOpen && (
-                <div className="sidebar-overlay" onClick={() => setIsMenuOpen(false)}>
-                    <div className="sidebar" onClick={(e) => e.stopPropagation()}>
-                        <h3>Меню</h3>
-                        <Link to="/" onClick={() => setIsMenuOpen(false)}>Главная</Link>
-                        <Link to="/profile" onClick={() => setIsMenuOpen(false)}>Профиль</Link>
-                        <button className="close-sidebar" onClick={() => setIsMenuOpen(false)}>Закрыть</button>
+                {isMenuOpen && (
+                    <div className="sidebar-overlay" onClick={() => setIsMenuOpen(false)}>
+                        <div className="sidebar" onClick={(e) => e.stopPropagation()}>
+                            <h3>Меню</h3>
+                            <Link to="/" onClick={() => setIsMenuOpen(false)}>Главная</Link>
+                            <Link to="/profile" onClick={() => setIsMenuOpen(false)}>Профиль</Link>
+                            <button className="close-sidebar" onClick={() => setIsMenuOpen(false)}>Закрыть</button>
+                        </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+            </div>
+        </>
     );
 }
-
 export default ChatList;
