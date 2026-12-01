@@ -20,7 +20,8 @@ export const fetchWithAuth = async (endpoint, options = {}) => {
         throw new Error(errorData.detail || 'Ошибка запроса к серверу');
     }
 
-    return response.json();
+    if (response.status === 204) return null;
+    return response.json().catch(() => null);
 };
 export const fetchMessages = async (chatId) => {
     return fetchWithAuth(`/chats/${chatId}/messages`);
@@ -58,4 +59,15 @@ export const fetchChatInfo = async (chatId) => {
 };
 export const fetchRealtimeToken = async () => {
     return fetchWithAuth('/realtime/token');
+};
+export const deleteChat = async (chatId) => {
+  return fetchWithAuth(`/chats/${chatId}`, {
+    method: 'DELETE',
+  });
+};
+
+export const deleteMessage = async (chatId, messageId) => {
+  return fetchWithAuth(`/chats/${chatId}/messages/${messageId}`, {
+    method: 'DELETE',
+  });
 };
