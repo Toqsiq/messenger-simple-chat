@@ -1,7 +1,7 @@
-import { Centrifuge } from 'centrifuge';
-import { fetchMessages, fetchChatInfo, fetchRealtimeToken } from '../../api/api';
+import { fetchMessages, fetchChatInfo, fetchRealtimeToken, sendMessage } from '../../api/api';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Centrifuge } from 'centrifuge';
 import MessageList from '../Message/MessageList';
 import MessageForm from '../Message/MessageForm';
 
@@ -19,22 +19,17 @@ function Chat() {
     const [inputText, setInputText] = useState('');
     const [messages, setMessages] = useState([]);
 
-
     const messagesEndRef = useRef(null);
 
+    
     useEffect(() => {
         const loadChatData = async () => {
             try {
-
                 const messagesData = await fetchMessages(id);
-
-
                 const chatInfo = await fetchChatInfo(id);
                 setChatName(chatInfo.title || 'Чат');
 
-
                 const formattedMessages = messagesData.map(msg => {
-
                     const sender = chatInfo.members?.find(m => m.id === msg.sender_id);
                     const senderDisplayName = sender ? (sender.first_name || sender.username) : 'Неизвестный';
 
@@ -56,6 +51,86 @@ function Chat() {
         if (id) {
             loadChatData();
         }
+    }, [id]);
+
+    
+    useEffect(() => {
+        let centrifuge = null;
+        let sub = null;
+        let isCancelled = false;
+
+        const connect = async () => {
+            try {
+                const data = await fetchRealtimeToken();
+                if (isCancelled) return;
+
+                const wsToken = typeof data === 'string' ? data : data.token;
+
+                if (!wsToken) {
+                    console.error('Токен для WebSocket не найден!', data);
+                    return;
+                }
+
+                // ИСПОЛЬЗУЕМ ТВОЙ АДРЕС
+                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
+                    token: wsToken,
+                    debug: true,
+                });
+
+                centrifuge.on('error', (ctx) => console.error('Centrifuge error:', ctx));
+                centrifuge.on('disconnected', (ctx) => console.warn('Centrifuge disconnected:', ctx));
+
+                if (data.channel) {
+                    sub = centrifuge.newSubscription(data.channel);
+
+                    sub.on('publication', (ctx) => {
+                        const { type, data: eventData } = ctx.data;
+                        console.log('Новое событие:', type, eventData);
+
+                        if (type === 'message.new' && eventData.message) {
+                            const msg = eventData.message;
+
+                            if (String(msg.chat_id) === String(id)) {
+                                setMessages(prev => [...prev, {
+                                    id: msg.id,
+                                    chatId: msg.chat_id,
+                                    text: msg.text,
+                                    sender: msg.sender_id === 12 ? 'Я' : 'Собеседник',
+                                    time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                }]);
+
+                                
+                                const savedChats = JSON.parse(localStorage.getItem('chat-list')) || [];
+                                const updatedChats = savedChats.map(chat => {
+                                    if (String(chat.id) === String(id)) {
+                                        return {
+                                            ...chat,
+                                            lastMessage: msg.text,
+                                            time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                        };
+                                    }
+                                    return chat;
+                                });
+                                localStorage.setItem('chat-list', JSON.stringify(updatedChats));
+                            }
+                        }
+                    });
+
+                    sub.subscribe();
+                }
+                centrifuge.connect();
+            } catch (err) {
+                console.error('Ошибка подключения:', err);
+            }
+        };
+
+        connect();
+
+        return () => {
+            isCancelled = true;
+            if (sub) sub.unsubscribe();
+            if (centrifuge) centrifuge.disconnect();
+        };
     }, [id]);
 
     const scrollToBottom = () => {
@@ -82,66 +157,22 @@ function Chat() {
         const text = inputText.trim();
         if (text === '') return;
 
+        try {
+            const sentMsg = await sendMessage(id, text);
+            const newMessage = {
+                id: sentMsg.id || crypto.randomUUID(),
+                chatId: id,
+                text: sentMsg.text || text,
+                sender: senderName,
+                time: getCurrentTime()
+            };
 
-        const newMessage = {
-            id: crypto.randomUUID(),
-            chatId: id,
-            text: text,
-            sender: senderName,
-            time: getCurrentTime()
-        };
-
-        setMessages([...messages, newMessage]);
-        setInputText('');
+            setMessages((prev) => [...prev, newMessage]);
+            setInputText('');
+        } catch (err) {
+            console.error('Ошибка отправки сообщения:', err);
+        }
     };
-
-    useEffect(() => {
-        const centrifuge = new Centrifuge('ws://vkedu-fullstack-div2.ru/connection/websocket', {
-            getToken: async () => {
-                const data = await fetchRealtimeToken();
-                return data.token;
-            },
-            debug: true
-        });
-
-
-        let sub;
-
-        const connect = async () => {
-            try {
-                const data = await fetchRealtimeToken();
-                sub = centrifuge.newSubscription(data.channel);
-
-                sub.on('publication', (ctx) => {
-                    const { type, data: eventData } = ctx.data;
-                    console.log('Новое событие:', type, eventData);
-
-                    if (type === 'message.new' && eventData.chat_id === id) {
-
-                        setMessages(prev => [...prev, {
-                            id: eventData.id,
-                            chatId: eventData.chat_id,
-                            text: eventData.text,
-                            sender: eventData.sender_name || 'Собеседник',
-                            time: new Date(eventData.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                        }]);
-                    }
-                });
-
-                sub.subscribe();
-                centrifuge.connect();
-            } catch (err) {
-                console.error('Ошибка подключения:', err);
-            }
-        };
-
-        connect();
-
-        return () => {
-            if (sub) sub.unsubscribe();
-            centrifuge.disconnect();
-        };
-    }, [id]);
 
     return (
         <>

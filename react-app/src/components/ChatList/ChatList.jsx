@@ -1,54 +1,23 @@
-import { fetchWithAuth, createChat } from '../../api/api';
+import { useLocation, Link } from 'react-router-dom';
+import { fetchWithAuth, createChat, fetchRealtimeToken } from '../../api/api';
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Centrifuge } from 'centrifuge';
 import ChatItem from '../ChatItem/ChatItem';
 import Header from '../Header/Header';
 import './ChatList.css';
 
 function ChatList() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-
     const [chats, setChats] = useState([]);
-
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newChatName, setNewChatName] = useState('');
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const location = useLocation();
 
-
-    useEffect(() => {
-        const loadChats = async () => {
-            try {
-                const data = await fetchWithAuth('/chats');
-
-
-                const formattedChats = data.map(chat => ({
-                    id: chat.id,
-                    name: chat.title || 'Без названия',
-                    lastMessage: chat.last_message?.text || 'Нет сообщений',
-                    time: chat.last_message?.created_at
-                        ? new Date(chat.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                        : '',
-                    isRead: true,
-                }));
-
-                setChats(formattedChats);
-            } catch (err) {
-                console.error('Ошибка загрузки чатов:', err);
-            }
-        };
-
-        loadChats();
-    }, []);
-
-
-    const handleCreateChat = async () => {
-        if (!newChatName.trim()) return;
-
+    
+    const loadChats = async () => {
         try {
-            await createChat(newChatName);
-
             const data = await fetchWithAuth('/chats');
             const formattedChats = data.map(chat => ({
                 id: chat.id,
@@ -60,7 +29,66 @@ function ChatList() {
                 isRead: true,
             }));
             setChats(formattedChats);
+        } catch (err) {
+            console.error('Ошибка загрузки чатов:', err);
+        }
+    };
 
+   
+    useEffect(() => {
+        loadChats();
+    }, [location]);
+
+    
+    useEffect(() => {
+        let centrifuge = null;
+        let sub = null;
+
+        const connect = async () => {
+            try {
+                const data = await fetchRealtimeToken();
+                const wsToken = typeof data === 'string' ? data : data.token;
+
+                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
+                    token: wsToken,
+                    debug: true,
+                });
+
+                if (data.channel) {
+                    sub = centrifuge.newSubscription(data.channel);
+
+                    sub.on('publication', (ctx) => {
+                        const { type, data: eventData } = ctx.data;
+                        console.log('Список чатов: новое событие', type, eventData);
+
+                        
+                        if (type === 'message.new') {
+                            loadChats();
+                        }
+                    });
+
+                    sub.subscribe();
+                }
+                centrifuge.connect();
+            } catch (err) {
+                console.error('Ошибка подключения к WebSocket:', err);
+            }
+        };
+
+        connect();
+
+        return () => {
+            if (sub) sub.unsubscribe();
+            if (centrifuge) centrifuge.disconnect();
+        };
+    }, []);
+
+    const handleCreateChat = async () => {
+        if (!newChatName.trim()) return;
+
+        try {
+            await createChat(newChatName);
+            await loadChats(); 
             setIsModalOpen(false);
             setNewChatName('');
         } catch (err) {
@@ -68,6 +96,7 @@ function ChatList() {
             alert('Не удалось создать чат. Проверьте консоль.');
         }
     };
+
     const handleDeleteChat = (chatId) => {
         if (window.confirm('Удалить этот чат полностью?')) {
             const updatedChats = chats.filter(c => c.id !== chatId);
