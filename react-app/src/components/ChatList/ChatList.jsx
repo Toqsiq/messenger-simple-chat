@@ -1,3 +1,4 @@
+import { fetchWithAuth } from '../../api/api';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import ChatItem from '../ChatItem/ChatItem';
@@ -8,11 +9,8 @@ function ChatList() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
 
+    const [chats, setChats] = useState([]);
 
-    const [chats, setChats] = useState(() => {
-        const saved = localStorage.getItem('chat-list');
-        return saved ? JSON.parse(saved) : [];
-    });
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newChatName, setNewChatName] = useState('');
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -20,14 +18,28 @@ function ChatList() {
 
 
     useEffect(() => {
-        localStorage.setItem('chat-list', JSON.stringify(chats));
-    }, [chats]);
+        const loadChats = async () => {
+            try {
+                const data = await fetchWithAuth('/chats');
 
-    useEffect(() => {
-        const saved = localStorage.getItem('chat-list');
-        if (saved) {
-            setChats(JSON.parse(saved));
-        }
+
+                const formattedChats = data.map(chat => ({
+                    id: chat.id,
+                    name: chat.title || 'Без названия',
+                    lastMessage: chat.last_message?.text || 'Нет сообщений',
+                    time: chat.last_message?.created_at
+                        ? new Date(chat.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        : '',
+                    isRead: true,
+                }));
+
+                setChats(formattedChats);
+            } catch (err) {
+                console.error('Ошибка загрузки чатов:', err);
+            }
+        };
+
+        loadChats();
     }, []);
 
 
@@ -51,7 +63,6 @@ function ChatList() {
         if (window.confirm('Удалить этот чат полностью?')) {
             const updatedChats = chats.filter(c => c.id !== chatId);
             setChats(updatedChats);
-            localStorage.setItem('chat-list', JSON.stringify(updatedChats));
 
             const history = JSON.parse(localStorage.getItem('chat-history')) || [];
             const updatedHistory = history.filter(msg => msg.chatId !== chatId);
@@ -136,4 +147,5 @@ function ChatList() {
         </>
     );
 }
+
 export default ChatList;
