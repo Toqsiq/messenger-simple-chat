@@ -1,4 +1,4 @@
-import { fetchWithAuth } from '../../api/api';
+import { fetchWithAuth, createChat } from '../../api/api';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import ChatItem from '../ChatItem/ChatItem';
@@ -43,22 +43,31 @@ function ChatList() {
     }, []);
 
 
-    const handleCreateChat = () => {
+    const handleCreateChat = async () => {
         if (!newChatName.trim()) return;
 
-        const newChat = {
-            id: crypto.randomUUID(),
-            name: newChatName,
-            lastMessage: 'Чат создан. Напишите первое сообщение!',
-            time: 'Сейчас',
-            isRead: true
-        };
+        try {
+            await createChat(newChatName);
 
-        setChats([newChat, ...chats]);
-        setIsModalOpen(false);
-        setNewChatName('');
+            const data = await fetchWithAuth('/chats');
+            const formattedChats = data.map(chat => ({
+                id: chat.id,
+                name: chat.title || 'Без названия',
+                lastMessage: chat.last_message?.text || 'Нет сообщений',
+                time: chat.last_message?.created_at
+                    ? new Date(chat.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : '',
+                isRead: true,
+            }));
+            setChats(formattedChats);
+
+            setIsModalOpen(false);
+            setNewChatName('');
+        } catch (err) {
+            console.error('Ошибка создания чата:', err);
+            alert('Не удалось создать чат. Проверьте консоль.');
+        }
     };
-
     const handleDeleteChat = (chatId) => {
         if (window.confirm('Удалить этот чат полностью?')) {
             const updatedChats = chats.filter(c => c.id !== chatId);
@@ -120,7 +129,7 @@ function ChatList() {
                             <h2>Новый чат</h2>
                             <input
                                 type="text"
-                                placeholder="Введите имя собеседника"
+                                placeholder="Введите название чата"
                                 value={newChatName}
                                 onChange={(e) => setNewChatName(e.target.value)}
                                 className="profile-input"
