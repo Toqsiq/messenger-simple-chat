@@ -384,20 +384,20 @@ body {
 
 .message-bubble {
   position: relative;
+  padding-right: 28px;
 
 }
 
 .delete-msg-btn {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 6px;
+  right: 6px;
   background: transparent;
   border: none;
   color: var(--text-gray);
   cursor: pointer;
   font-size: 14px;
   opacity: 0;
-
   transition: opacity 0.2s;
 }
 

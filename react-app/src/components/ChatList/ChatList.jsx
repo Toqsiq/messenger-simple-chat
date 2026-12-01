@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom';
-import { fetchWithAuth, createChat, fetchRealtimeToken } from '../../api/api';
+import { fetchWithAuth, createChat, fetchRealtimeToken, deleteChat } from '../../api/api';
 import { useState, useEffect } from 'react';
 import { Centrifuge } from 'centrifuge';
 import ChatItem from '../ChatItem/ChatItem';
@@ -15,14 +15,17 @@ function ChatList() {
     const [searchQuery, setSearchQuery] = useState('');
     const location = useLocation();
 
-    // Функция для загрузки чатов с сервера
+
     const loadChats = async () => {
         try {
             const data = await fetchWithAuth('/chats');
             const formattedChats = data.map(chat => ({
                 id: chat.id,
                 name: chat.title || 'Без названия',
-                lastMessage: chat.last_message?.text || 'Нет сообщений',
+                lastMessage: (chat.last_message && !chat.last_message.is_deleted && chat.last_message.text)
+                    ? chat.last_message.text
+                    : 'Нет сообщений',
+
                 time: chat.last_message?.created_at
                     ? new Date(chat.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                     : '',
@@ -49,7 +52,7 @@ function ChatList() {
                 const data = await fetchRealtimeToken();
                 const wsToken = typeof data === 'string' ? data : data.token;
 
-                centrifuge = new Centrifuge('wss://vkedu-fullstack-div2.ru/connection/websocket', {
+                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
                     token: wsToken,
                     debug: true,
                 });
@@ -97,14 +100,21 @@ function ChatList() {
         }
     };
 
-    const handleDeleteChat = (chatId) => {
-        if (window.confirm('Удалить этот чат полностью?')) {
-            const updatedChats = chats.filter(c => c.id !== chatId);
+    const handleDeleteChat = async (chatId) => {
+        if (!window.confirm('Удалить этот чат полностью?')) return;
+
+        try {
+            await deleteChat(chatId);
+
+            const updatedChats = chats.filter((c) => String(c.id) !== String(chatId));
             setChats(updatedChats);
 
             const history = JSON.parse(localStorage.getItem('chat-history')) || [];
-            const updatedHistory = history.filter(msg => msg.chatId !== chatId);
+            const updatedHistory = history.filter((msg) => String(msg.chatId) !== String(chatId));
             localStorage.setItem('chat-history', JSON.stringify(updatedHistory));
+        } catch (err) {
+            console.error('Ошибка удаления чата:', err);
+            alert('Не удалось удалить чат на сервере (возможно, это чужой или общий чат)');
         }
     };
 
