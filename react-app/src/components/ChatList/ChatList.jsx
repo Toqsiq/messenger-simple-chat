@@ -52,7 +52,7 @@ function ChatList() {
                 const data = await fetchRealtimeToken();
                 const wsToken = typeof data === 'string' ? data : data.token;
 
-                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
+                centrifuge = new Centrifuge('wss://90.156.218.113:8080/connection/websocket', {
                     token: wsToken,
                     debug: true,
                 });
