@@ -15,7 +15,7 @@ function ChatList() {
     const [searchQuery, setSearchQuery] = useState('');
     const location = useLocation();
 
-    
+    // Функция для загрузки чатов с сервера
     const loadChats = async () => {
         try {
             const data = await fetchWithAuth('/chats');
@@ -34,12 +34,12 @@ function ChatList() {
         }
     };
 
-   
+
     useEffect(() => {
         loadChats();
     }, [location]);
 
-    
+
     useEffect(() => {
         let centrifuge = null;
         let sub = null;
@@ -49,7 +49,7 @@ function ChatList() {
                 const data = await fetchRealtimeToken();
                 const wsToken = typeof data === 'string' ? data : data.token;
 
-                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
+                centrifuge = new Centrifuge('wss://vkedu-fullstack-div2.ru/connection/websocket', {
                     token: wsToken,
                     debug: true,
                 });
@@ -61,7 +61,7 @@ function ChatList() {
                         const { type, data: eventData } = ctx.data;
                         console.log('Список чатов: новое событие', type, eventData);
 
-                        
+
                         if (type === 'message.new') {
                             loadChats();
                         }
@@ -88,7 +88,7 @@ function ChatList() {
 
         try {
             await createChat(newChatName);
-            await loadChats(); 
+            await loadChats();
             setIsModalOpen(false);
             setNewChatName('');
         } catch (err) {
