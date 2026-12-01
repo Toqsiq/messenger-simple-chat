@@ -21,7 +21,7 @@ function Chat() {
 
     const messagesEndRef = useRef(null);
 
-    
+
     useEffect(() => {
         const loadChatData = async () => {
             try {
@@ -53,7 +53,7 @@ function Chat() {
         }
     }, [id]);
 
-    
+
     useEffect(() => {
         let centrifuge = null;
         let sub = null;
@@ -71,8 +71,9 @@ function Chat() {
                     return;
                 }
 
-                // ИСПОЛЬЗУЕМ ТВОЙ АДРЕС
-                centrifuge = new Centrifuge('ws://90.156.218.113:8080/connection/websocket', {
+
+                centrifuge = new Centrifuge('wss://vkedu-fullstack-div2.ru/connection/websocket', {
+
                     token: wsToken,
                     debug: true,
                 });
@@ -99,7 +100,7 @@ function Chat() {
                                     time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                                 }]);
 
-                                
+
                                 const savedChats = JSON.parse(localStorage.getItem('chat-list')) || [];
                                 const updatedChats = savedChats.map(chat => {
                                     if (String(chat.id) === String(id)) {
