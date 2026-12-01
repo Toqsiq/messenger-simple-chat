@@ -53,3 +53,9 @@ export const createChat = async (title) => {
 
     return response.json();
 };
+export const fetchChatInfo = async (chatId) => {
+    return fetchWithAuth(`/chats/${chatId}`);
+};
+export const fetchRealtimeToken = async () => {
+    return fetchWithAuth('/realtime/token');
+};

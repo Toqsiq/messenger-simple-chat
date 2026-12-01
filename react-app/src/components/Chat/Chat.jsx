@@ -1,9 +1,9 @@
-import { fetchMessages, sendMessage } from '../../api/api';
+import { Centrifuge } from 'centrifuge';
+import { fetchMessages, fetchChatInfo, fetchRealtimeToken } from '../../api/api';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MessageList from '../Message/MessageList';
 import MessageForm from '../Message/MessageForm';
-
 
 function getCurrentTime() {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -17,33 +17,37 @@ function Chat() {
     const [senderName] = useState(() => localStorage.getItem('profile-name') || 'Я');
     const [chatName, setChatName] = useState('');
     const [inputText, setInputText] = useState('');
-
-
     const [messages, setMessages] = useState([]);
 
-    const messagesEndRef = useRef(null);
 
+    const messagesEndRef = useRef(null);
 
     useEffect(() => {
         const loadChatData = async () => {
             try {
 
-                const data = await fetchMessages(id);
-                const formattedMessages = data.map(msg => ({
-                    id: msg.id,
-                    chatId: id,
-                    text: msg.text,
-                    sender: msg.sender_id === 7 ? 'Я' : 'Собеседник',
-                    time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                }));
+                const messagesData = await fetchMessages(id);
+
+
+                const chatInfo = await fetchChatInfo(id);
+                setChatName(chatInfo.title || 'Чат');
+
+
+                const formattedMessages = messagesData.map(msg => {
+
+                    const sender = chatInfo.members?.find(m => m.id === msg.sender_id);
+                    const senderDisplayName = sender ? (sender.first_name || sender.username) : 'Неизвестный';
+
+                    return {
+                        id: msg.id,
+                        chatId: id,
+                        text: msg.text,
+                        sender: senderDisplayName,
+                        time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    };
+                });
+
                 setMessages(formattedMessages);
-
-
-                const chats = JSON.parse(localStorage.getItem('chat-list')) || [];
-                const currentChat = chats.find(c => c.id === id);
-                if (currentChat) {
-                    setChatName(currentChat.name);
-                }
             } catch (err) {
                 console.error('Ошибка загрузки:', err);
             }
@@ -62,46 +66,82 @@ function Chat() {
         scrollToBottom();
     }, [messages]);
 
-
     const confirmClearChat = () => {
         setMessages([]);
         setIsClearModalOpen(false);
         navigate('/chats');
     };
 
-
     const handleDeleteMessage = (messageId) => {
         const updatedMessages = messages.filter(msg => msg.id !== messageId);
         setMessages(updatedMessages);
     };
-
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         const text = inputText.trim();
         if (text === '') return;
 
-        try {
 
-            await sendMessage(id, text);
+        const newMessage = {
+            id: crypto.randomUUID(),
+            chatId: id,
+            text: text,
+            sender: senderName,
+            time: getCurrentTime()
+        };
 
-
-            const data = await fetchMessages(id);
-            const formattedMessages = data.map(msg => ({
-                id: msg.id,
-                chatId: id,
-                text: msg.text,
-                sender: msg.sender_id === 7 ? 'Я' : 'Собеседник',
-                time: new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            }));
-            setMessages(formattedMessages);
-
-            setInputText('');
-        } catch (err) {
-            console.error('Ошибка отправки:', err);
-            alert('Не удалось отправить сообщение');
-        }
+        setMessages([...messages, newMessage]);
+        setInputText('');
     };
+
+    useEffect(() => {
+        const centrifuge = new Centrifuge('ws://vkedu-fullstack-div2.ru/connection/websocket', {
+            getToken: async () => {
+                const data = await fetchRealtimeToken();
+                return data.token;
+            },
+            debug: true
+        });
+
+
+        let sub;
+
+        const connect = async () => {
+            try {
+                const data = await fetchRealtimeToken();
+                sub = centrifuge.newSubscription(data.channel);
+
+                sub.on('publication', (ctx) => {
+                    const { type, data: eventData } = ctx.data;
+                    console.log('Новое событие:', type, eventData);
+
+                    if (type === 'message.new' && eventData.chat_id === id) {
+
+                        setMessages(prev => [...prev, {
+                            id: eventData.id,
+                            chatId: eventData.chat_id,
+                            text: eventData.text,
+                            sender: eventData.sender_name || 'Собеседник',
+                            time: new Date(eventData.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        }]);
+                    }
+                });
+
+                sub.subscribe();
+                centrifuge.connect();
+            } catch (err) {
+                console.error('Ошибка подключения:', err);
+            }
+        };
+
+        connect();
+
+        return () => {
+            if (sub) sub.unsubscribe();
+            centrifuge.disconnect();
+        };
+    }, [id]);
 
     return (
         <>
