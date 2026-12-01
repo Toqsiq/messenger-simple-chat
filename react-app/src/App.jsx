@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Chat from './components/Chat/Chat';
 import ChatList from './components/ChatList/ChatList';
@@ -40,7 +40,7 @@ function Navigation() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Navigation />
 
       <Routes>
@@ -53,7 +53,7 @@ function App() {
           <Route path="/profile" element={<Profile />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
