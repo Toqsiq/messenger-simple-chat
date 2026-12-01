@@ -52,10 +52,15 @@ function ChatList() {
                 const data = await fetchRealtimeToken();
                 const wsToken = typeof data === 'string' ? data : data.token;
 
-                centrifuge = new Centrifuge('wss://90.156.218.113:8080/connection/websocket', {
+                const wsUrl = window.location.hostname === 'localhost'
+                    ? 'ws://90.156.218.113:8080/connection/websocket'
+                    : 'wss://vkedu-fullstack-div2.ru/connection/websocket';
+
+                centrifuge = new Centrifuge(wsUrl, {
                     token: wsToken,
-                    debug: true,
+                    debug: true
                 });
+
 
                 if (data.channel) {
                     sub = centrifuge.newSubscription(data.channel);

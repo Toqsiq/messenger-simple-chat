@@ -76,10 +76,13 @@ function Chat() {
                 }
 
 
-                centrifuge = new Centrifuge('wss://90.156.218.113:8080/connection/websocket', {
+                const wsUrl = window.location.hostname === 'localhost'
+                    ? 'ws://90.156.218.113:8080/connection/websocket'
+                    : 'wss://vkedu-fullstack-div2.ru/connection/websocket';
 
+                centrifuge = new Centrifuge(wsUrl, {
                     token: wsToken,
-                    debug: true,
+                    debug: true
                 });
 
                 centrifuge.on('error', (ctx) => console.error('Centrifuge error:', ctx));
